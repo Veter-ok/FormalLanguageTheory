@@ -3,7 +3,7 @@ $ENTRY Go {
 }
 
 GenerateREG {
-    e.Input = <Prout <ConvertToREG <RidOfDEL <GenerateTree <Tokenize e.Input>>>>>;
+    e.Input = <Prout <ConvertToREG <RidOfDEL <GenerateTree <CollapseStars <Tokenize e.Input>>>>>>;
 }
 
 Tokenize {
@@ -30,6 +30,12 @@ AddAllSymbols {
         FALSE = (CONST e.Symbols) s.Symbol e.Tokens-E;
     };
     (CONST e.Symbols) = (CONST e.Symbols);
+}
+
+CollapseStars {
+    (MUL '*') (MUL '*') e.Rest = <CollapseStars (MUL '*') e.Rest>;
+    t.Token e.Rest             = t.Token <CollapseStars e.Rest>;
+    /* empty */                = /* empty */;
 }
 
 GenerateTree {
@@ -108,7 +114,7 @@ ConvertToREG {
     (DEL t.Operand1 t.Operand2) e.Tokens-E = 
         '('<ConvertToREG t.Operand1> '\\' <ConvertToREG t.Operand2>')' <ConvertToREG e.Tokens-E>;
     (CONST e.Symbols) e.Tokens-E = e.Symbols <ConvertToREG e.Tokens-E>;
-    (SEQ e.Operands) e.Tokens-E = (SEQ <ConvertToREG e.Operands>) <ConvertToREG e.Tokens-E>;
+    (SEQ e.Operands) e.Tokens-E = <ConvertToREG e.Operands> <ConvertToREG e.Tokens-E>;
     /* empty */ = /* empty */;
 }
 
