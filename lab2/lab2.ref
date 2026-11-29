@@ -3,7 +3,13 @@ $ENTRY Go {
 }
 
 GenerateREG {
-    e.Input = <Prout <ConvertToREG <RidOfDEL <GenerateTree <CollapseStars <Tokenize e.Input>>>>>>;
+    e.Input = <Prout <GenerateTree 
+                    <CollapseStars 
+                        <Tokenize e.Input>>>> <Prout <Show 
+            <RidOfDEL 
+                <GenerateTree 
+                    <CollapseStars 
+                        <Tokenize e.Input>>>>>>;
 }
 
 Tokenize {
@@ -98,15 +104,165 @@ GetAllOutBrackets {
 }
 
 RidOfDEL {
-    (MUL e.Operands) e.Tokens-E = (MUL <RidOfDEL e.Operands>) <RidOfDEL e.Tokens-E>;
-    (OPTION e.Operands) e.Tokens-E = (OPTION <RidOfDEL e.Operands>) <RidOfDEL e.Tokens-E>;
-    (DEL e.Operands) e.Tokens-E = (DEL <RidOfDEL e.Operands>) <RidOfDEL e.Tokens-E>;
+    (DEL t.Operand1 t.Operand2) e.Tokens-E 
+        = <Quot <RidOfDEL t.Operand1> <RidOfDEL t.Operand2>> <RidOfDEL e.Tokens-E>;
     (CONST e.Symbols) e.Tokens-E = (CONST e.Symbols) <RidOfDEL e.Tokens-E>;
-    (SEQ e.Operands) e.Tokens-E = (SEQ <RidOfDEL e.Operands>) <RidOfDEL e.Tokens-E>;
+    (s.Type e.Operands) e.Tokens-E = (s.Type <RidOfDEL e.Operands>) <RidOfDEL e.Tokens-E>;
     /* empty */ = /* empty */;
 }
 
+Quot {
+    t.Operand2 t.Operand1 = <QuotLoop ((<ToState t.Operand2> <ToState t.Operand1>)) () ()>;
+}
+
+ToState {
+    (SEQ e.Nodes) = (e.Nodes);
+    t.Node        = (t.Node);
+}
+
+QuotLoop {
+    () (e.Visited) (e.Res) = <BuildResult e.Res>;
+    (((e.Operand2) t.Operand1) e.Queue-E) (e.V-B ((e.Operand2) t.Operand1) e.V-E) (e.Res)
+        = <QuotLoop (e.Queue-E) (e.V-B ((e.Operand2) t.Operand1) e.V-E) (e.Res)>;
+    (((e.Operand2) t.Operand1) e.Queue-E) (e.Visited) (e.Res)
+        = <NullableList e.Operand2> : 
+            {
+                TRUE = <QuotLoop (e.Queue-E <NextPairs (e.Operand2) t.Operand1 <Alfabet>>) (e.Visited ((e.Operand2) t.Operand1)) (e.Res t.Operand1)>;
+                FALSE = <QuotLoop (e.Queue-E <NextPairs (e.Operand2) t.Operand1 <Alfabet>>) (e.Visited ((e.Operand2) t.Operand1)) (e.Res)>;
+            };
+}
+
+NextPairs {
+    (e.Operand2) (e.Operand1) () = /* empty */;
+    (e.Operand2) (e.Operand1) (s.C e.Letters)
+        = <Cross (<DerList s.C e.Operand2>) (<DerList s.C e.Operand1>)>
+          <NextPairs (e.Operand2) (e.Operand1) (e.Letters)>;
+}
+
+Cross {
+    () (e.Operand1Der) = /* empty */;
+    (t.Operand2Der e.Operand2Der-E) (e.Operand1Der) 
+        = <PairWithAll t.Operand2Der e.Operand1Der> 
+          <Cross (e.Operand2Der-E) (e.Operand1Der)>;
+}
+
+PairWithAll {
+    t.Operand2Der = /* empty */;
+    t.Operand2Der t.Operand1Der e.Operand1Der-E 
+        = (t.Operand2Der t.Operand1Der) <PairWithAll t.Operand2Der e.Operand1Der-E >;
+}
+
+BuildResult {
+    /* empty */ = (OPTION);
+    (e.Nodes)   = (SEQ e.Nodes);
+    e.States    = (OPTION <StatesToAlts e.States>);
+}
+
+StatesToAlts {
+    /* empty */        = /* empty */;
+    (e.Nodes) e.Rest   = (SEQ e.Nodes) <StatesToAlts e.Rest>;
+}
+
+Nullable {
+    (CONST e.Symbols) = FALSE;
+    (SEQ e.Nodes)     = <NullableList e.Nodes>;
+    (OPTION e.Alts)   = <NullableAny e.Alts>;
+    (MUL t.Operand)   = TRUE;
+}
+
+NullableList {
+    t.Token e.Token-E = <Nullable t.Token> :
+        {
+            TRUE  = <NullableList e.Token-E>;
+            FALSE = FALSE;
+        };
+    /* empty */   = TRUE;
+}
+
+NullableAny {
+    t.Token e.Token-E = <Nullable t.Token> :
+        {
+            TRUE  = TRUE;
+            FALSE = <NullableAny e.Token-E>;
+        };
+    /* empty */   = FALSE;
+}
+
+DerList {
+    s.C t.First e.Rest
+        = <AppendAll (e.Rest) <DerNode s.C t.First>>
+          <DerListSkip <Nullable t.First> s.C e.Rest>;
+    s.C /* empty */ = /* empty */;
+}
+
+DerListSkip {
+    TRUE s.C e.Rest  = <DerList s.C e.Rest>;
+    FALSE s.C e.Rest = /* empty */;
+}
+
+DerNode {
+    s.C (CONST s.C e.Rest) = <ConstSeg e.Rest>;
+    s.C (CONST e.Other)    = /* empty */;
+    s.C (SEQ e.Nodes)      = <DerList s.C e.Nodes>;
+    s.C (OPTION e.Alts)    = <DerAlts s.C e.Alts>;
+    s.C (MUL t.Operand)    = <AppendAll ((MUL t.Operand)) <DerNode s.C t.Operand>>;
+}
+
+DerAlts {
+    s.C /* empty */   = /* empty */;
+    s.C t.Alt e.Rest  = <DerNode s.C t.Alt> <DerAlts s.C e.Rest>;
+}
+
+ConstSeg {
+    /* empty */ = ();
+    e.Rest      = ((CONST e.Rest));
+}
+
+AppendAll {
+    (e.Rest) /* empty */    = /* empty */;
+    (e.Rest) (e.Seg) e.Segs = (e.Seg e.Rest) <AppendAll (e.Rest) e.Segs>;
+}
+
+Show {
+    e.Nodes = <IsEmpty (SEQ e.Nodes)> :
+    {
+        TRUE  = 'EMPTY LANGUAGE';
+        FALSE = <ConvertToREG e.Nodes> :
+                {
+                    /* empty */ = '()';
+                    e.Text      = e.Text;
+                };
+    };
+}
+
+IsEmpty {
+    (CONST e.Symbols) = FALSE;
+    (MUL t.Operand)   = FALSE;
+    (DEL e.Operands)  = FALSE;
+    (SEQ e.Nodes)     = <AnyEmpty e.Nodes>;
+    (OPTION e.Alts)   = <AllEmpty e.Alts>;
+}
+
+AnyEmpty {
+    /* empty */   = FALSE;
+    t.Node e.Rest = <IsEmpty t.Node> :
+    {
+        TRUE  = TRUE;
+        FALSE = <AnyEmpty e.Rest>;
+    };
+}
+
+AllEmpty {
+    /* empty */   = TRUE;
+    t.Node e.Rest = <IsEmpty t.Node> :
+    {
+        TRUE  = <AllEmpty e.Rest>;
+        FALSE = FALSE;
+    };
+}
+
 ConvertToREG {
+    (MUL (CONST s.Symbol)) e.Tokens-E = s.Symbol'*' <ConvertToREG e.Tokens-E>;
     (MUL (CONST e.Symbols)) e.Tokens-E = '('e.Symbols')*' <ConvertToREG e.Tokens-E>;
     (MUL t.Operand) e.Tokens-E = <ConvertToREG t.Operand>'*' <ConvertToREG e.Tokens-E>;
     (MUL e.Operands) e.Tokens-E = '('<ConvertToREG e.Operands>')*' <ConvertToREG e.Tokens-E>;
