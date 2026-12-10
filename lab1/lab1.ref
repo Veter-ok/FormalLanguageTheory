@@ -118,6 +118,12 @@ AddAllSymbols {
 TakeVarInBrackets {
   (s.CountVars) (Start s.Symbol) e.Rest s.Count = '^        -> |('<Symb <Add s.Count 1>>'.>)' '\n' <TakeVarInBrackets (s.CountVars) e.Rest <Add s.Count 1>>;
   (s.CountVars) (End s.Symbol) e.Rest s.Count = '('<Symb s.Count>'.>)$   -> -(cp1.>)*' '\n' <TakeVarInBrackets (s.CountVars) e.Rest <Add s.Count 1>>;
+  (s.CountVars) (Var s.Symbol) (Lit e.Symbols) (End s.End) e.Rest s.Count
+    = '('<Symb s.Count>'.>)'e.Symbols s.End'  -> ' <Symb s.CountVars>'[]'<Symb s.CountVars>'('<Symb <Add s.Count 1>>'.>)'e.Symbols s.End '\n'
+      '('<Symb s.Count>'.>)γ   -> ' <Symb s.CountVars>'[γ('<Symb s.Count>'.'<Symb s.CountVars>'>)' '\n'
+      '('<Symb s.Count>'.'<Symb s.CountVars>'>)γ  -> γ('<Symb s.Count>'.'<Symb s.CountVars>'>)' '\n'
+      '('<Symb s.Count>'.'<Symb s.CountVars>'>)'e.Symbols s.End' -> ]'<Symb s.CountVars>'('<Symb <Add s.Count 1>>'.>)'e.Symbols s.End '\n'
+      <TakeVarInBrackets (<Add s.CountVars 1>) (Lit e.Symbols) (End s.End) e.Rest <Add s.Count 1>>;
   (s.CountVars) (Var s.Symbol) (Lit e.Symbols) e.Rest s.Count
     = '('<Symb s.Count>'.>)'e.Symbols'  -> ' <Symb s.CountVars>'[]'<Symb s.CountVars>'('<Symb <Add s.Count 1>>'.>)'e.Symbols    '\n'
       '('<Symb s.Count>'.>)γ   -> ' <Symb s.CountVars>'[γ('<Symb s.Count>'.'<Symb s.CountVars>'>)'      '\n'
@@ -142,6 +148,7 @@ TakeVarInBrackets {
 
 CopyRightSide {
   (Start s.Symbol) e.Rest () e.LeftSide s.Count = <CopyRightSide e.Rest ((Start s.Symbol)) e.LeftSide s.Count>;
+  (End s.Symbol1) e.Rest ((Start s.Symbol2)) e.LeftSide s.Count = '-(cp1.>)*   -> -(<)*' '\n';
   (Lit e.Symbols) e.Rest ((Start s.Symbol)) e.LeftSide s.Count
     = '-(cp1.>)*   ->  -'e.Symbols'(cp2.>)*' '\n'
       <CopyRightSide e.Rest ((Lit e.Symbols) (Start s.Symbol)) e.LeftSide <Add s.Count 1>>;
@@ -167,7 +174,7 @@ CopyRightSide {
     = '-------Начинаяем копирование 's.Name'------\n'
       ']'<Symb s.Num2>'(cp'<Symb s.Count>'.>)*    ->  ]'<Symb s.Num2>'(<src'<Symb s.Num>'.'<Symb <GetNumOfCopy (Var s.Name s.Num) (Var s.Name2 s.Num2) e.Rest2 1>>')&'<Symb s.Num>'[]'<Symb s.Num>'*' '\n'
       <CopyVar (Var s.Name s.Num) e.LeftSide () ((Var s.Name2 s.Num2) e.Rest2) () <GetNumOfCopy (Var s.Name s.Num) (Var s.Name2 s.Num2) e.Rest2 1>>
-      '('<Symb <GetNumOfCopy (Var s.Name s.Num) e.Rest2 1>>'.'<Symb s.Num>'crf>)]'<Symb s.Num>'   -> ]'<Symb s.Num>'(cp'<Symb <Add s.Count 1>>'.>)' '\n'
+      '('<Symb <GetNumOfCopy (Var s.Name s.Num) (Var s.Name2 s.Num2) e.Rest2 1>>'.'<Symb s.Num>'crf>)]'<Symb s.Num>'   -> ]'<Symb s.Num>'(cp'<Symb <Add s.Count 1>>'.>)' '\n'
       '-------Закончили копирование 's.Name'------\n'
       <CopyRightSide e.Rest ((Var s.Name s.Num) (Var s.Name2 s.Num2) e.Rest2) e.LeftSide <Add s.Count 1>>;
   (End s.Symbol) ((Lit e.Symbols) e.Acc) e.LeftSide s.Count = e.Symbols'(cp'<Symb s.Count>'.>)*  -> 'e.Symbols'(<)*' '\n';
